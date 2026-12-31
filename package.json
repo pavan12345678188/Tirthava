@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "cross-env NODE_OPTIONS=--max_old_space_size=8192 tsx server.ts",
-    "build": "vite build",
+    "build": "node ./node_modules/vite/bin/vite.js build",
     "start": "node server.ts",
     "preview": "vite preview"
   },
