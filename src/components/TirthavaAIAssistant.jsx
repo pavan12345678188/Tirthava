@@ -50,52 +50,79 @@ export default function TirthavaAIAssistant({ isOpen, onClose, onSelectTemple, d
   };
 
   const sendMessage = async (textToSend) => {
-    const query = textToSend || input;
-    if (!query.trim() || loading) return;
+  const query = textToSend || input;
+  if (!query.trim() || loading) return;
 
-    const userMsg = { sender: 'user', text: query.trim() };
-    setMessages((prev) => [...prev, userMsg]);
-    if (!textToSend) setInput('');
-    setLoading(true);
-
-    try {
-      const res = await fetch('/api/ai/chat', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          message: query.trim(),
-          userLocation: coords,
-          preferMaps: useLocation,
-        }),
-      });
-
-      const data = await res.json();
-      setMessages((prev) => [
-        ...prev,
-        {
-          sender: 'assistant',
-          text: data.text || 'Thank you for asking. Please feel free to explore any temple details.',
-          sources: data.sources || [],
-          suggestedTemples: data.suggestedTemples || [],
-          groundingType: data.groundingType,
-        },
-      ]);
-    } catch (err) {
-      console.error('Chat error:', err);
-      setMessages((prev) => [
-        ...prev,
-        {
-          sender: 'assistant',
-          text: 'Namaste. We encountered a momentary connection issue. You can explore our extensive 143+ temple directory and sacred categories directly from the navigation bar.',
-          sources: [],
-          suggestedTemples: [],
-        },
-      ]);
-    } finally {
-      setLoading(false);
-    }
+  const userMsg = {
+    sender: 'user',
+    text: query.trim(),
   };
 
+  setMessages((prev) => [...prev, userMsg]);
+
+  if (!textToSend) setInput('');
+
+  setLoading(true);
+
+  try {
+    const API_URL = (import.meta.env.VITE_API_URL || '').replace(/\/$/, '');
+
+    if (!API_URL) {
+      throw new Error('VITE_API_URL is not configured.');
+    }
+
+    const res = await fetch(`${API_URL}/api/ai/chat`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        message: query.trim(),
+        userLocation: coords,
+        preferMaps: useLocation,
+      }),
+    });
+
+    const contentType = res.headers.get('content-type') || '';
+
+    if (!contentType.includes('application/json')) {
+      throw new Error('Backend returned a non-JSON response.');
+    }
+
+    const data = await res.json();
+
+    if (!res.ok) {
+      throw new Error(data.error || 'AI request failed.');
+    }
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        sender: 'assistant',
+        text: data.text || 'Thank you for asking. Please feel free to explore any temple details.',
+        sources: data.sources || [],
+        suggestedTemples: data.suggestedTemples || [],
+        groundingType: data.groundingType,
+      },
+    ]);
+
+  } catch (err) {
+    console.error('Chat error:', err);
+
+    setMessages((prev) => [
+      ...prev,
+      {
+        sender: 'assistant',
+        text: 'Namaste. We encountered a momentary connection issue. You can explore our extensive 143+ temple directory and sacred categories directly from the navigation bar.',
+        sources: [],
+        suggestedTemples: [],
+      },
+    ]);
+
+  } finally {
+    setLoading(false);
+  }
+};
   if (!isOpen) return null;
 
   return (
